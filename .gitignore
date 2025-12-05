@@ -1,0 +1,21 @@
+# Ignore virtual environment
+.venv/
+
+# Ignore IDE-specific files
+.idea/
+
+# Ignore Vercel configuration directory
+.vercel/
+
+# Ignore Python cache files
+__pycache__/
+
+# Ignore large files
+spam.csv
+REVIEW - 3.pptx
+
+# Ignore shell scripts
+*.sh
+
+# Ignore log files
+*.log

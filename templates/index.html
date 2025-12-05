@@ -1,72 +1,670 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Spam Detector</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background-color: #000; /* Changed to black */
-            margin: 0;
-            padding: 0;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-        }
-        .container {
-            background: #fff;
-            padding: 20px;
-            border-radius: 8px;
-            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-            width: 400px;
-            text-align: center;
-        }
-        h1 {
-            color: #333;
-        }
-        form {
-            margin-top: 20px;
-        }
-        textarea {
-            width: 100%;
-            height: 100px;
-            padding: 10px;
-            border: 1px solid #ccc;
-            border-radius: 4px;
-            resize: none;
-        }
-        button {
-            background-color: #007bff;
-            color: #fff;
-            border: none;
-            padding: 10px 20px;
-            border-radius: 4px;
-            cursor: pointer;
-        }
-        button:hover {
-            background-color: #0056b3;
-        }
-        .result {
-            margin-top: 20px;
-            font-size: 18px;
-            color: #333;
-        }
-    </style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>AI Spam Detector - Email Classification System</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    html, body { 
+      height: 100%; 
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      overflow: hidden;
+    }
+    
+    body { 
+      display: flex; 
+      align-items: center; 
+      justify-content: center; 
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      transition: background 0.4s ease;
+      padding: 20px;
+      position: relative;
+    }
+    
+    body.ham-bg {
+      background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+    }
+    
+    body.spam-bg {
+      background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+    }
+    
+    .doodle {
+      position: absolute;
+      font-size: 40px;
+      opacity: 0.6;
+      animation: float 6s ease-in-out infinite;
+      pointer-events: none;
+      user-select: none;
+      filter: drop-shadow(0 2px 6px rgba(0,0,0,0.3));
+    }
+    
+    @keyframes float {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-20px) rotate(5deg); }
+    }
+    
+    .doodle:nth-child(2) { animation-delay: 1s; }
+    .doodle:nth-child(3) { animation-delay: 2s; }
+    .doodle:nth-child(4) { animation-delay: 3s; }
+    .doodle:nth-child(5) { animation-delay: 4s; }
+    .doodle:nth-child(6) { animation-delay: 1.5s; }
+    .doodle:nth-child(7) { animation-delay: 2.5s; }
+    .doodle:nth-child(8) { animation-delay: 3.5s; }
+    
+    .container {
+      width: 1400px;
+      max-width: 1400px;
+      min-width: 1400px;
+      position: relative;
+      z-index: 10;
+      display: flex;
+      gap: 25px;
+      align-items: flex-start;
+    }
+    
+    .history-panel {
+      width: 320px;
+      min-width: 320px;
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 20px;
+      padding: 25px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(10px);
+      max-height: 700px;
+      overflow-y: auto;
+      animation: slideIn 0.5s ease;
+    }
+    
+    .history-panel h3 {
+      font-size: 18px;
+      font-weight: 700;
+      color: #1a202c;
+      margin-bottom: 15px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .history-empty {
+      text-align: center;
+      color: #a0aec0;
+      font-size: 14px;
+      padding: 30px 0;
+    }
+    
+    .history-item {
+      background: #f7fafc;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      border-left: 4px solid #e2e8f0;
+      transition: all 0.3s ease;
+      cursor: pointer;
+    }
+    
+    .history-item:hover {
+      transform: translateX(5px);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    
+    .history-item.spam {
+      border-left-color: #fc8181;
+      background: #fff5f5;
+    }
+    
+    .history-item.ham {
+      border-left-color: #68d391;
+      background: #f0fff4;
+    }
+    
+    .history-label {
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    
+    .history-label.spam {
+      color: #c53030;
+    }
+    
+    .history-label.ham {
+      color: #2f855a;
+    }
+    
+    .history-message {
+      font-size: 13px;
+      color: #4a5568;
+      line-height: 1.4;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      margin-bottom: 6px;
+    }
+    
+    .history-score {
+      font-size: 11px;
+      color: #718096;
+      font-weight: 600;
+    }
+    
+    .history-panel::-webkit-scrollbar {
+      width: 6px;
+    }
+    
+    .history-panel::-webkit-scrollbar-track {
+      background: #f1f1f1;
+      border-radius: 10px;
+    }
+    
+    .history-panel::-webkit-scrollbar-thumb {
+      background: #cbd5e0;
+      border-radius: 10px;
+    }
+    
+    .history-panel::-webkit-scrollbar-thumb:hover {
+      background: #a0aec0;
+    }
+    
+    .clear-history {
+      margin-top: 15px;
+      width: 100%;
+      padding: 8px;
+      background: #e2e8f0;
+      color: #4a5568;
+      border: none;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    
+    .clear-history:hover {
+      background: #cbd5e0;
+    }
+    
+    .card { 
+      background: rgba(255, 255, 255, 0.98);
+      border-radius: 20px; 
+      padding: 50px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(10px);
+      animation: slideIn 0.5s ease;
+      width: 1000px;
+      min-height: 600px;
+      flex: 1;
+    }
+    
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .header {
+      text-align: center;
+      margin-bottom: 35px;
+    }
+    
+    .header h1 { 
+      font-size: 32px;
+      font-weight: 700;
+      color: #1a202c;
+      margin-bottom: 8px;
+      letter-spacing: -0.5px;
+    }
+    
+    .header p {
+      font-size: 15px;
+      color: #718096;
+      font-weight: 500;
+    }
+    
+    .icon-shield {
+      display: inline-block;
+      width: 50px;
+      height: 50px;
+      margin-bottom: 15px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+    }
+    
+    textarea { 
+      width: 100%; 
+      min-height: 160px; 
+      padding: 18px;
+      border-radius: 12px; 
+      border: 2px solid #e2e8f0;
+      font-size: 16px;
+      font-family: inherit;
+      resize: none;
+      transition: all 0.3s ease;
+      background: #f7fafc;
+    }
+    
+    textarea:focus {
+      outline: none;
+      border-color: #667eea;
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+    
+    textarea::placeholder {
+      color: #a0aec0;
+    }
+    
+    .btn-container {
+      text-align: center;
+      margin-top: 20px;
+    }
+    
+    button { 
+      padding: 14px 40px;
+      border-radius: 12px; 
+      border: none; 
+      cursor: pointer; 
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+      letter-spacing: 0.3px;
+    }
+    
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 25px rgba(102, 126, 234, 0.5);
+    }
+    
+    button:active {
+      transform: translateY(0);
+    }
+    
+    .result-container {
+      margin-top: 30px;
+      padding: 25px;
+      border-radius: 12px;
+      animation: fadeIn 0.5s ease;
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .result-container.spam {
+      background: linear-gradient(135deg, #fff5f5 0%, #fed7d7 100%);
+      border: 2px solid #fc8181;
+    }
+    
+    .result-container.ham {
+      background: linear-gradient(135deg, #f0fff4 0%, #c6f6d5 100%);
+      border: 2px solid #68d391;
+    }
+    
+    .result-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 15px;
+    }
+    
+    .result-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: bold;
+    }
+    
+    .result-icon.spam {
+      background: #fc8181;
+      color: #fff;
+    }
+    
+    .result-icon.ham {
+      background: #68d391;
+      color: #fff;
+    }
+    
+    .result-title {
+      font-size: 20px;
+      font-weight: 700;
+    }
+    
+    .result-title.spam {
+      color: #c53030;
+    }
+    
+    .result-title.ham {
+      color: #2f855a;
+    }
+    
+    .confidence-bars {
+      margin-top: 15px;
+    }
+    
+    .confidence-item {
+      margin-bottom: 12px;
+    }
+    
+    .confidence-label {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #4a5568;
+    }
+    
+    .confidence-bar {
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    
+    .confidence-fill {
+      height: 100%;
+      border-radius: 10px;
+      transition: width 0.8s ease;
+    }
+    
+    .confidence-fill.spam {
+      background: linear-gradient(90deg, #fc8181 0%, #f56565 100%);
+    }
+    
+    .confidence-fill.ham {
+      background: linear-gradient(90deg, #68d391 0%, #48bb78 100%);
+    }
+    
+    .reason-box {
+      margin-top: 15px;
+      padding: 12px;
+      background: rgba(255, 255, 255, 0.7);
+      border-radius: 8px;
+      font-size: 13px;
+      color: #4a5568;
+      line-height: 1.6;
+    }
+    
+    .reason-box strong {
+      color: #2d3748;
+    }
+    
+    @media (max-width: 1450px) {
+      .container {
+        width: 95vw;
+        max-width: 95vw;
+        min-width: auto;
+        flex-direction: column;
+        align-items: center;
+      }
+      
+      .history-panel {
+        width: 100%;
+        max-width: 600px;
+        order: 2;
+        max-height: 400px;
+      }
+      
+      .card {
+        width: 100%;
+        max-width: 600px;
+        padding: 30px 25px;
+        min-height: auto;
+        order: 1;
+      }
+      
+      .header h1 {
+        font-size: 26px;
+      }
+      
+      button {
+        width: 100%;
+      }
+    }
+  </style>
 </head>
-<body>
-    <div class="container">
-        <h1>Spam Detector</h1>
-        <form method="POST">
-            <textarea name="message" placeholder="Enter your message here..."></textarea>
-            <button type="submit">Check</button>
-        </form>
-        {% if prediction %}
-        <div class="result">
-            <strong>Prediction:</strong> {{ prediction }}
-        </div>
-        {% endif %}
+<body id="page" data-ham="{{ ham if ham is not none else '' }}" data-prediction="{{ prediction if prediction is defined else '' }}" data-message="{{ message if message is defined else '' }}" data-spam-confidence="{{ spam_confidence if spam_confidence is defined else '' }}" data-reason="{{ reason if reason is defined else '' }}">
+  <!-- Doodle decorations will be added by JavaScript -->
+  <div class="container">
+    <div class="history-panel">
+      <h3>📜 Recent Scans</h3>
+      <div id="history-list" class="history-empty">
+        No scans yet. Start analyzing messages!
+      </div>
+      <button class="clear-history" onclick="clearHistory()">🗑️ Clear History</button>
     </div>
+    <div class="card">
+      <div class="header">
+        <div class="icon-shield">🛡️</div>
+        <h1>AI Spam Detector</h1>
+        <p>Intelligent Email Classification System</p>
+      </div>
+
+      <form method="POST" autocomplete="off">
+        <textarea name="message" placeholder="Paste your email or message here for analysis...">{% if message %}{{ message|e }}{% endif %}</textarea>
+        <div class="btn-container">
+          <button type="submit">🔍 Analyze Message</button>
+        </div>
+      </form>
+
+      {% if prediction is defined %}
+        <div class="result-container {% if prediction == 'SPAM' %}spam{% else %}ham{% endif %}">
+          <div class="result-header">
+            <div class="result-icon {% if prediction == 'SPAM' %}spam{% else %}ham{% endif %}">
+              {% if prediction == 'SPAM' %}⚠️{% else %}✓{% endif %}
+            </div>
+            <div class="result-title {% if prediction == 'SPAM' %}spam{% else %}ham{% endif %}">
+              {% if prediction == 'SPAM' %}Spam Detected{% else %}Safe Message{% endif %}
+            </div>
+          </div>
+
+          <div class="confidence-bars">
+            {% if spam_confidence is defined %}
+              <div class="confidence-item">
+                <div class="confidence-label">
+                  <span>Spam Probability</span>
+                  <span>{{ spam_confidence }}%</span>
+                </div>
+                <div class="confidence-bar">
+                  <div class="confidence-fill spam" style="width: {{ spam_confidence }}%"></div>
+                </div>
+              </div>
+              
+              <div class="confidence-item">
+                <div class="confidence-label">
+                  <span>Ham Probability</span>
+                  <span>{{ ham_confidence if ham_confidence is defined else (100 - spam_confidence) }}%</span>
+                </div>
+                <div class="confidence-bar">
+                  <div class="confidence-fill ham" style="width: {{ ham_confidence if ham_confidence is defined else (100 - spam_confidence) }}%"></div>
+                </div>
+              </div>
+            {% elif ham is defined %}
+              <div class="confidence-item">
+                <div class="confidence-label">
+                  <span>Confidence Score</span>
+                  <span>{{ ham }}%</span>
+                </div>
+                <div class="confidence-bar">
+                  <div class="confidence-fill {% if ham > 50 %}ham{% else %}spam{% endif %}" style="width: {{ ham }}%"></div>
+                </div>
+              </div>
+            {% endif %}
+          </div>
+
+          {% if reason is defined %}
+            <div class="reason-box">
+              <strong>Detection Reason:</strong> {{ reason }}
+            </div>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <script>
+    // History Management Functions
+    function loadHistory() {
+      var history = sessionStorage.getItem('spamHistory');
+      return history ? JSON.parse(history) : [];
+    }
+    
+    function saveHistory(history) {
+      sessionStorage.setItem('spamHistory', JSON.stringify(history));
+    }
+    
+    function addToHistory(message, prediction, spamScore, reason) {
+      var history = loadHistory();
+      var entry = {
+        message: message,
+        prediction: prediction,
+        spamScore: spamScore,
+        hamScore: 100 - spamScore,
+        reason: reason,
+        timestamp: new Date().toLocaleTimeString()
+      };
+      history.unshift(entry); // Add to beginning
+      if (history.length > 10) { // Keep only last 10
+        history = history.slice(0, 10);
+      }
+      saveHistory(history);
+      displayHistory();
+    }
+    
+    function displayHistory() {
+      var history = loadHistory();
+      var historyList = document.getElementById('history-list');
+      
+      if (history.length === 0) {
+        historyList.innerHTML = '<div class="history-empty">No scans yet. Start analyzing messages!</div>';
+        return;
+      }
+      
+      var html = '';
+      history.forEach(function(entry, index) {
+        // Determine if spam based on higher percentage
+        var isSpam = entry.spamScore > entry.hamScore;
+        var labelClass = isSpam ? 'spam' : 'ham';
+        var icon = isSpam ? '⚠️' : '✓';
+        var label = isSpam ? 'SPAM' : 'HAM';
+        
+        html += '<div class="history-item ' + labelClass + '">';
+        html += '<div class="history-label ' + labelClass + '">';
+        html += icon + ' ' + label;
+        html += '</div>';
+        html += '<div class="history-message">' + escapeHtml(entry.message.substring(0, 80)) + (entry.message.length > 80 ? '...' : '') + '</div>';
+        html += '<div class="history-score">';
+        html += 'Spam: ' + entry.spamScore + '% | Ham: ' + entry.hamScore + '%';
+        html += '</div>';
+        html += '</div>';
+      });
+      
+      historyList.innerHTML = html;
+    }
+    
+    function clearHistory() {
+      sessionStorage.removeItem('spamHistory');
+      displayHistory();
+    }
+    
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+    
+    document.addEventListener('DOMContentLoaded', function () {
+      var page = document.getElementById('page');
+      var hamAttr = page.getAttribute('data-ham');
+      var predictionAttr = page.getAttribute('data-prediction');
+      var messageAttr = page.getAttribute('data-message');
+      var spamConfAttr = page.getAttribute('data-spam-confidence');
+      var reasonAttr = page.getAttribute('data-reason');
+      
+      // Add to history if there's a new result
+      if (predictionAttr && messageAttr && spamConfAttr) {
+        addToHistory(messageAttr, predictionAttr, parseInt(spamConfAttr), reasonAttr);
+      }
+      
+      // Display existing history
+      displayHistory();
+      
+      // Add doodles based on result
+      var doodleContainer = document.body;
+      var isHam = false;
+      var isSpam = false;
+      
+      if (hamAttr) {
+        var hamNum = Number(hamAttr);
+        if (!isNaN(hamNum)) {
+          if (hamNum > 50) {
+            document.body.classList.add('ham-bg');
+            isHam = true;
+          } else {
+            document.body.classList.add('spam-bg');
+            isSpam = true;
+          }
+        }
+      }
+      
+      // Create doodles
+      var doodles = [];
+      
+      if (isHam) {
+        // Ham (safe) doodles
+        doodles = ['✓', '✓', '✓', '✓', '😊', '🛡️', '👍', '✨', '🎉', '💚', '✅', '🔒'];
+      } else if (isSpam) {
+        // Spam (danger) doodles
+        doodles = ['⚠️', '⚠️', '⚠️', '❌', '🚫', '⛔', '🔴', '💀', '☠️', '🚨', '❗', '⚡'];
+      } else {
+        // Default (neutral) doodles
+        doodles = ['🔍', '📧', '📨', '💬', '🔐', '🛡️', '✉️', '📩', '🤖', '🔒', '⚙️', '🎯'];
+      }
+      
+      // Position doodles randomly
+      var positions = [
+        {top: '10%', left: '5%'},
+        {top: '15%', left: '90%'},
+        {top: '25%', left: '8%'},
+        {top: '80%', left: '10%'},
+        {top: '70%', left: '92%'},
+        {top: '50%', left: '5%'},
+        {top: '60%', left: '88%'},
+        {top: '40%', left: '93%'},
+        {top: '85%', left: '85%'},
+        {top: '30%', left: '92%'},
+        {top: '90%', left: '7%'},
+        {top: '20%', left: '12%'}
+      ];
+      
+      doodles.forEach(function(emoji, index) {
+        var doodle = document.createElement('div');
+        doodle.className = 'doodle';
+        doodle.textContent = emoji;
+        doodle.style.top = positions[index].top;
+        doodle.style.left = positions[index].left;
+        doodleContainer.insertBefore(doodle, doodleContainer.firstChild);
+      });
+    });
+  </script>
 </body>
 </html>

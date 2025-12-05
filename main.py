@@ -151,7 +151,6 @@ def predict_message(msg, model, vectorizer, feature_columns, threshold=0.5):
         features.values.reshape(1, -1)
     ])
     
-    # Get model prediction
     model_prob = model.predict_proba(X)[0][1]
     
     # Get rule-based spam score
